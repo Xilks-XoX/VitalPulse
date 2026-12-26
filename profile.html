@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Your Profile - VitalPulse</title>
+    <style>
+        body.dark { background: black; color: white; }
+        header { display: flex; justify-content: space-between; align-items: center; }
+        h1, h2, h3, p, dl, dt, dd, section, div { margin: 0; padding: 0; }
+    </style>
+</head>
+<body>
+    <header>
+        <button id="themeButton" type="button">Dark</button>
+        <nav aria-label="Top right menu">
+            <a href="profile.html">Profile</a>
+            <a href="tracker.html" id="trackerLink">Tracker</a>
+        </nav>
+    </header><br>
+    <h1 id="pageTitle">Your Profile</h1><br>
+    <section id="profile">
+        <div>
+            <h2 id="pName"></h2>
+            <p id="pGmail"></p>
+        </div>
+        <br>
+        <p id="pBio"></p>
+        <br>
+        <dl>
+            <dt>Age</dt>
+            <dd id="pAge"></dd><br>
+            <dt>Found us on</dt>
+            <dd id="pMedia"></dd>
+        </dl>
+        <br>
+        <button type="button" id="signOutButton">Sign out</button>
+    </section>
+    <script>
+        const themeButton = document.getElementById("themeButton");
+        const signOutButton = document.getElementById("signOutButton");
+        function applyTheme(isDark) {
+            document.body.classList.toggle("dark", isDark);
+            themeButton.textContent = isDark ? "Light" : "Dark";
+        }
+        function renderProfile(profile) {
+            document.getElementById("pName").textContent = profile.name;
+            document.getElementById("pGmail").textContent = profile.gmail;
+            document.getElementById("pBio").textContent = profile.bio;
+            document.getElementById("pAge").textContent = profile.age;
+            document.getElementById("pMedia").textContent = profile.media;
+        }
+        signOutButton.addEventListener("click", function() {
+            localStorage.removeItem("profile");
+            localStorage.removeItem("lastPage");
+            window.location.href = "signUp.html";
+        });
+        themeButton.addEventListener("click", function() {
+            const isDark = !document.body.classList.contains("dark");
+            localStorage.setItem("theme", isDark ? "dark" : "light");
+            applyTheme(isDark);
+        });
+        applyTheme(localStorage.getItem("theme") === "dark");
+        const savedProfile = localStorage.getItem("profile");
+        if (savedProfile) {
+          localStorage.setItem("lastPage", "profile.html");
+          renderProfile(JSON.parse(savedProfile));
+        } else {
+          window.location.href = "signUp.html";
+        }
+    </script>
+</body>
+</html>

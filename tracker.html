@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Health Tracker - VitalPulse</title>
+    <style>
+        .error { color: red; }
+        body.dark { background: black; color: white; }
+        header { display: flex; justify-content: space-between; align-items: center; }
+        h1, h2, h3, p, ul, li, form, div, section { margin: 0; padding: 0; }
+    </style>
+</head>
+<body>
+    <header>
+        <button id="themeButton" type="button">Dark</button>
+        <nav aria-label="Top right menu">
+            <a href="profile.html">Profile</a>
+            <a href="tracker.html" id="trackerLink">Tracker</a>
+        </nav>
+    </header><br>
+    <h1 id="pageTitle">Health Tracker</h1>
+    <p id="trackerUser"></p><br>
+    <section id="trackerSection">
+        <form id="trackerForm" novalidate>
+            <div>
+                <label for="logDate">Date</label>
+                <input type="date" id="logDate">
+                <p id="dateError" class="message"></p>
+            </div>
+            <br>
+            <div>
+                <label for="steps">Steps</label>
+                <input type="number" id="steps" placeholder="e.g. 8000" onkeydown="blockE(event)">
+                <p id="stepsError" class="message"></p>
+            </div>
+            <br>
+            <div>
+                <label for="water">Water (glasses)</label>
+                <input type="number" id="water" placeholder="e.g. 8" onkeydown="blockE(event)">
+                <p id="waterError" class="message"></p>
+            </div>
+            <br>
+            <div>
+                <label for="sleep">Sleep (hours)</label>
+                <input type="number" id="sleep" step="0.5" placeholder="e.g. 7.5" onkeydown="blockE(event)">
+                <p id="sleepError" class="message"></p>
+            </div>
+            <br>
+            <div>
+                <label for="notes">Notes</label>
+                <input type="text" id="notes" placeholder="Optional notes">
+            </div>
+            <br>
+            <div>
+                <button type="submit">Add Log</button>
+                <p id="trackerStatus" class="message"></p>
+            </div>
+        </form>
+        <br>
+        <h2>Logged Entries</h2><br>
+        <ul id="logList"></ul>
+    </section>
+    <script>
+        const themeButton = document.getElementById("themeButton");
+        const trackerForm = document.getElementById("trackerForm");
+        const logDateInput = document.getElementById("logDate");
+        const stepsInput = document.getElementById("steps");
+        const waterInput = document.getElementById("water");
+        const sleepInput = document.getElementById("sleep");
+        const notesInput = document.getElementById("notes");
+        const dateError = document.getElementById("dateError");
+        const stepsError = document.getElementById("stepsError");
+        const waterError = document.getElementById("waterError");
+        const sleepError = document.getElementById("sleepError");
+        const trackerStatus = document.getElementById("trackerStatus");
+        const logList = document.getElementById("logList");
+        const trackerUser = document.getElementById("trackerUser");
+        function applyTheme(isDark) {
+            document.body.classList.toggle("dark", isDark);
+            themeButton.textContent = isDark ? "Light" : "Dark";
+        }
+        function blockE(event) {
+            if (event.key === "e" || event.key === "E") {
+                event.preventDefault();
+            }
+        }
+        function showError(element, text) {
+            element.textContent = `[ERROR] ${text}`;
+            element.classList.add("error");
+        }
+        function clearMessages() {
+            const elements = [dateError, stepsError, waterError, sleepError, trackerStatus];
+            for (const element of elements) {
+                element.textContent = "";
+                element.classList.remove("error");
+            }
+        }
+        function getLogs() {
+            const raw = localStorage.getItem("healthLogs");
+            return raw ? JSON.parse(raw) : [];
+        }
+        function saveLogs(logs) {
+            localStorage.setItem("healthLogs", JSON.stringify(logs));
+        }
+        function renderLogs() {
+            const logs = getLogs();
+            logList.textContent = "";
+            if (logs.length === 0) {
+                const emptyItem = document.createElement("li");
+                emptyItem.textContent = "No health logs yet.";
+                logList.appendChild(emptyItem);
+                return;
+            }
+            logs.forEach((entry, index) => {
+                const item = document.createElement("li");
+                const summary = `${entry.date} - Steps: ${entry.steps}, Water: ${entry.water} glasses, Sleep: ${entry.sleep} hrs` + (entry.notes ? ` (${entry.notes})` : "");
+                item.textContent = summary + " ";
+                const deleteBtn = document.createElement("button");
+                deleteBtn.type = "button";
+                deleteBtn.textContent = "Delete";
+                deleteBtn.addEventListener("click", function() {
+                    const updated = getLogs().filter((_, i) => i !== index);
+                    saveLogs(updated);
+                    renderLogs();
+                });
+                item.appendChild(deleteBtn);
+                logList.appendChild(item);
+            });
+        }
+        trackerForm.addEventListener("submit", function(event) {
+            event.preventDefault();
+            clearMessages();
+            const date = logDateInput.value;
+            const steps = Number(stepsInput.value);
+            const water = Number(waterInput.value);
+            const sleep = Number(sleepInput.value);
+            const notes = notesInput.value.trim();
+            let valid = true;
+            if (!date) {
+                showError(dateError, "Please select a date.");
+                valid = false;
+            }
+            if (stepsInput.value === "" || !Number.isInteger(steps) || steps < 0) {
+                showError(stepsError, "Please enter valid steps (0 or more).");
+                valid = false;
+            }
+            if (waterInput.value === "" || !Number.isInteger(water) || water < 0) {
+                showError(waterError, "Please enter valid water glasses (0 or more).");
+                valid = false;
+            }
+            if (sleepInput.value === "" || Number.isNaN(sleep) || sleep < 0 || sleep > 24) {
+                showError(sleepError, "Please enter valid sleep hours (0-24).");
+                valid = false;
+            }
+            if (!valid) {
+                showError(trackerStatus, "Please fix the errors above before adding a log.");
+                return;
+            }
+            const logs = getLogs();
+            logs.unshift({ date, steps, water, sleep, notes });
+            saveLogs(logs);
+            renderLogs();
+            trackerForm.reset();
+            trackerStatus.textContent = "Health log saved.";
+        });
+        themeButton.addEventListener("click", function() {
+            const isDark = !document.body.classList.contains("dark");
+            localStorage.setItem("theme", isDark ? "dark" : "light");
+            applyTheme(isDark);
+        });
+        applyTheme(localStorage.getItem("theme") === "dark");
+        const savedProfile = localStorage.getItem("profile");
+        if (!savedProfile) {
+            window.location.href = "signUp.html";
+        } else {
+            localStorage.setItem("lastPage", "tracker.html");
+            const profile = JSON.parse(savedProfile);
+            trackerUser.textContent = `Tracking for: ${profile.name}`;
+            renderLogs();
+        }
+    </script>
+</body>
+</html>
